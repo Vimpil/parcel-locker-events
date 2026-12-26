@@ -100,7 +100,7 @@ The tests use a real database, because locks and unique keys are the subject. Th
 - **`HttpTest`** talks to a real web server that is set up to print errors, also without a database and without a table.
 - **`composer sabotage`** removes 21 safeguards one at a time, for example the row lock, the lease or the 503, and checks that the tests notice each one.
 
-Last local run, 26 December 2026: 45 tests on MariaDB 10.11 and 11.4 and on MySQL 8.0 and 8.4, all passed, with PHP 8.3. PHP 8.4 and 8.5 were each tried with two of these servers or more. All 21 deliberate defects were noticed. The crash test ran 40 times, ten times on each server: 1,390 workers killed, 1,818 messages, 72 of them sent more than once, and every result was correct. The steps of the GitHub Actions workflow were run in containers with the program `act`, for PHP 8.3, 8.4 and 8.5. The workflow has not run on GitHub itself.
+Last local run, 26 December 2026: 45 tests on MariaDB 10.11 and 11.4 and on MySQL 8.0 and 8.4, all passed, with PHP 8.3. PHP 8.4 and 8.5 were each tried with two of these servers or more. All 21 deliberate defects were noticed. The crash test ran 40 times, ten times on each server: 1,390 workers killed, 1,818 messages, 72 of them sent more than once, and every result was correct. The steps of the GitHub Actions workflow were run in containers with the program `act`, for PHP 8.3, 8.4 and 8.5. On 26 December 2026 the workflow also passed on GitHub.
 
 ## What a review found
 
