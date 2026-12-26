@@ -1,0 +1,111 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Lockers\Access;
+use Lockers\Operations;
+use Lockers\Processor;
+use Lockers\Relay;
+
+require __DIR__ . '/../bootstrap.php';
+
+$usage = <<<'TEXT'
+    Usage: bin/lockers <command>
+
+      install                        create the tables in an empty database
+      demo                           add two demo lockers, A1 and B2, with the token "demo"
+      add <locker> <compartments>    add a locker, or give it a new token; prints the token once
+      work [--once]                  apply stored events and send messages; --once stops when idle
+      status                         what needs a person; exit code 1 if there is something
+      skip <locker> <seq> <reason>   continue without an event that is missing or cannot be processed
+      resend <message>               try a message again that was given up
+
+    TEXT;
+
+$db = database();
+switch ($argv[1] ?? '') {
+    case 'install':
+        $db->pdo->exec((string) file_get_contents(__DIR__ . '/../database/schema.sql'));
+        echo "Tables created.\n";
+        break;
+
+    case 'demo':
+        (new Access($db))->register('A1', 12, 'demo');
+        (new Access($db))->register('B2', 24, 'demo');
+        echo "Lockers A1 and B2 are ready. Their token is \"demo\", so never do this on a real system.\n";
+        break;
+
+    case 'add':
+        if (!preg_match('/^[\w-]{1,20}$/D', $argv[2] ?? '') || !preg_match('/^[1-9]\d{0,4}$/D', $argv[3] ?? '') || (int) $argv[3] > 65_535) {
+            fwrite(STDERR, $usage);
+            exit(2);
+        }
+        echo (new Access($db))->register($argv[2], (int) $argv[3]), "\n";
+        break;
+
+    case 'work':
+        $running = true;
+        pcntl_async_signals(true);
+        foreach ([SIGINT, SIGTERM] as $signal) {
+            pcntl_signal($signal, static function () use (&$running): void {
+                $running = false;
+            });
+        }
+        $processor = new Processor($db);
+        // Stands in for a message broker or an HTTP call.
+        $relay = new Relay($db, static function (string $id, string $topic, string $body): void {
+            echo "send $id $topic $body\n";
+        });
+        while ($running) {
+            $busy = $processor->step();
+            $busy = $relay->step() || $busy;
+            if (!$busy) {
+                if (in_array('--once', $argv, true)) {
+                    break;
+                }
+                usleep(200_000);
+            }
+        }
+        break;
+
+    case 'status':
+        $operations = new Operations($db);
+        $lines = [];
+        foreach ($operations->gaps() as $gap) {
+            $lines[] = sprintf('%s waits for event %d; %d later events held for %d s', $gap['locker'], $gap['missing'], $gap['waiting'], $gap['seconds']);
+        }
+        foreach ($operations->failing() as $failing) {
+            $lines[] = sprintf('%s cannot process event %d, tried %d times: %s', $failing['locker'], $failing['seq'], $failing['failures'], $failing['error']);
+        }
+        foreach ($operations->givenUp() as $message) {
+            $lines[] = sprintf('message %s was given up after %d attempts: %s', $message['message'], $message['attempts'], $message['error']);
+        }
+        echo $lines === [] ? "Nothing needs attention.\n" : implode("\n", $lines) . "\n";
+        exit($lines === [] ? 0 : 1);
+
+    case 'skip':
+        if (!isset($argv[4]) || !ctype_digit($argv[3])) {
+            fwrite(STDERR, $usage);
+            exit(2);
+        }
+        try {
+            (new Operations($db))->skip($argv[2], (int) $argv[3], $argv[4]);
+            echo "$argv[2] continues after event $argv[3].\n";
+        } catch (DomainException $refused) {
+            fwrite(STDERR, $refused->getMessage() . "\n");
+            exit(1);
+        }
+        break;
+
+    case 'resend':
+        if (!(new Operations($db))->resend($argv[2] ?? '')) {
+            fwrite(STDERR, "No message with this id was given up.\n");
+            exit(1);
+        }
+        break;
+
+    default:
+        fwrite(STDERR, $usage);
+        exit(2);
+}

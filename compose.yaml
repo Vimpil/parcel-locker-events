@@ -1,0 +1,16 @@
+# A local database for trying the project and running its tests. The passwords are for this container only.
+services:
+  database:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_USER: lockers
+      MARIADB_PASSWORD: lockers
+      MARIADB_DATABASE: lockers
+    volumes:
+      - ./database/test-database.sql:/docker-entrypoint-initdb.d/test-database.sql:ro
+    ports: ["127.0.0.1:3306:3306"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 30

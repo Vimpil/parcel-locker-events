@@ -1,0 +1,26 @@
+{
+    "name": "vimpil/parcel-locker-events",
+    "description": "Reliable event processing in plain PHP and SQL: ordered inbox, transactional outbox, crash recovery.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.3",
+        "ext-json": "*",
+        "ext-pdo_mysql": "*"
+    },
+    "require-dev": {
+        "ext-curl": "*",
+        "ext-pcntl": "*",
+        "ext-posix": "*",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^11.5"
+    },
+    "autoload": { "psr-4": { "Lockers\\": "src/" } },
+    "autoload-dev": { "psr-4": { "Lockers\\Tests\\": "tests/" } },
+    "scripts": {
+        "test": "phpunit",
+        "analyse": "phpstan analyse",
+        "sabotage": "@php tests/sabotage.php"
+    },
+    "config": { "sort-packages": true }
+}
