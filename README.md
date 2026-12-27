@@ -162,3 +162,7 @@ A real `send` function replaces the one in `bin/lockers`, which only prints. The
 The parcel service and its data are synthetic, written for this project. The patterns are public knowledge: see [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html), [Idempotent consumer](https://microservices.io/patterns/communication-style/idempotent-consumer.html) and the MariaDB manual on [`SKIP LOCKED`](https://mariadb.com/kb/en/select/).
 
 [MIT license](LICENSE)
+
+## License
+
+[MIT](LICENSE)
