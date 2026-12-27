@@ -1,5 +1,7 @@
 # Parcel locker events
 
+[![tests](https://github.com/Vimpil/parcel-locker-events/actions/workflows/tests.yml/badge.svg)](https://github.com/Vimpil/parcel-locker-events/actions/workflows/tests.yml)
+
 Reliable event processing in plain PHP and SQL, shown on one small problem.
 
 **Demonstration project.** The lockers, the messages and the data are invented. It was not built for a client and has never run in production.
